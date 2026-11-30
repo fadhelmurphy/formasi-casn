@@ -7,7 +7,7 @@ on:
       - pencarian_formasi.html
       - .github/workflows/update.yml
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '7 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -60,3 +60,26 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Memicu run berikutnya ~5 menit lagi memakai GITHUB_TOKEN (tanpa layanan luar).
+  # Tetap jalan walau fetch/deploy gagal, supaya rantai tidak putus.
+  # Jika sudah ada run lain yang antre/berjalan, tidak memicu lagi (mencegah rantai ganda).
+  rerun:
+    needs: [build, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Jadwalkan run berikutnya
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sleep 240
+          others=$(gh run list --workflow update.yml --limit 20 --json databaseId,status \
+            --jq '[.[] | select(.databaseId != ${{ github.run_id }}) | select(.status=="queued" or .status=="in_progress" or .status=="waiting" or .status=="pending")] | length')
+          echo "Run lain yang aktif: $others"
+          if [ "$others" -eq 0 ]; then
+            gh workflow run update.yml --ref main
+          fi
