@@ -1,0 +1,57 @@
+name: Update data BKN
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ambil data dari API BKN
+        run: |
+          mkdir -p site
+          curl --fail --silent --show-error --compressed \
+            --retry 3 --retry-delay 5 --max-time 180 \
+            -H 'Accept: */*' \
+            -H 'Accept-Language: en-US,en;q=0.9,id;q=0.8' \
+            -H 'Origin: https://sscasn.bkn.go.id' \
+            -H 'Referer: https://sscasn.bkn.go.id/' \
+            -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+            -o site/data.json \
+            'https://api-rekrutmen.bkn.go.id/portal/api/spf'
+          # Validasi: jika kosong/rusak, job gagal dan Pages tetap memakai data lama
+          n=$(jq '.data | length' site/data.json)
+          test "$n" -gt 0
+          jq -n --arg t "$(date -u +%FT%TZ)" --argjson n "$n" '{fetched_at:$t,count:$n}' > site/meta.json
+          echo "Jumlah baris: $n"
+
+      - name: Salin aplikasi
+        run: cp pencarian_formasi.html site/index.html
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
