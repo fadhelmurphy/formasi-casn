@@ -1,6 +1,11 @@
 name: Update data BKN
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - pencarian_formasi.html
+      - .github/workflows/update.yml
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
