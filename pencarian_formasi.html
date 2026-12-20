@@ -227,7 +227,7 @@ dl.kv li{margin-bottom:6px}
   <details class="how" id="how">
     <summary>Gagal mengambil dari BKN?</summary>
     <p id="urlHint">API BKN memblokir pemanggilan langsung dari halaman web (CORS). Pasang userscript <b>BKN Bridge</b> (Tampermonkey) sekali saja, lalu tombol <b>Ambil dari BKN</b> bekerja dengan satu klik. Tanpa itu, buka <code>sscasn.bkn.go.id</code>, tekan F12, tempel snippet ini di Console, lalu pilih file hasil unduhannya.</p>
-    <pre id="snip">fetch('https://api-rekrutmen.bkn.go.id/portal/api/spf').then(r=>r.blob()).then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spf.json';a.click()})</pre>
+    <pre id="snip">fetch('https://api-rekrutmen.bkn.go.id/portal/api/spf/01a1f6d0-b9de-7098-8ffc-ea929f5ad285').then(r=>r.blob()).then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spf.json';a.click()})</pre>
   </details>
 </section>
 
@@ -364,7 +364,7 @@ cacheGet().then(c=>{
   b.onclick=()=>{b.disabled=true;b.textContent='Memuat…';setTimeout(()=>loadText(c.text,c.name,true),20)};
 });
 
-const BKN='https://api-rekrutmen.bkn.go.id/portal/api/spf';
+const BKN='https://api-rekrutmen.bkn.go.id/portal/api/spf/01a1f6d0-b9de-7098-8ffc-ea929f5ad285';
 $('#url').value=BKN;
 function bridgeFetch(){
   return new Promise((resolve,reject)=>{
