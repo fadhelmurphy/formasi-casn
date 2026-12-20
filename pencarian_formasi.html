@@ -482,7 +482,9 @@ function init(obj,name){
   setDefaults();
   quick='';$('#qmain').value='';
   crits=[newCrit()];
+  const pg=applyUrl();
   buildChips();renderCrits();run();
+  if(pg>1){page=pg;render()}
 }
 
 const EDGES=['var(--e1)','var(--e2)','var(--e3)','var(--e4)'];
@@ -559,6 +561,53 @@ $('#reset').onclick=resetAll;$('#reset2').onclick=resetAll;
 let qt;$('#qmain').oninput=e=>{quick=e.target.value;clearTimeout(qt);qt=setTimeout(run,150)};
 $('#qmain').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 ['logic','cs','word','accent'].forEach(id=>$('#'+id).onchange=()=>{renderCrits();run()});
+
+/* ---------- state di URL (tetap ada saat refresh, bisa dibagikan) ---------- */
+function syncUrl(){
+  const p=new URLSearchParams();
+  if(quick.trim())p.set('q',quick);
+  if($('#logic').value!=='AND')p.set('logic',$('#logic').value);
+  if($('#cs').checked)p.set('cs','1');
+  if($('#word').checked)p.set('word','1');
+  if(!$('#accent').checked)p.set('accent','0');
+  let n=0;
+  crits.forEach(c=>{
+    if(!c.q&&!c.q2&&!['empty','notempty'].includes(c.mode))return;
+    n++;
+    if(c.field!==ALL)p.set('f'+n,c.field);
+    if(c.mode!=='contains')p.set('m'+n,c.mode);
+    if(c.q)p.set('k'+n,c.q);
+    if(c.q2)p.set('kb'+n,c.q2);
+  });
+  if(sort.f)p.set('sort',sort.f+':'+sort.dir);
+  if($('#ps').value!=='25')p.set('ps',$('#ps').value);
+  if(view!=='cards')p.set('v',view);
+  if(page>1)p.set('p',page);
+  const qs=p.toString();
+  try{history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash)}catch(e){}
+}
+function applyUrl(){
+  const p=new URLSearchParams(location.search);
+  if(![...p.keys()].length)return 1;
+  quick=p.get('q')||'';$('#qmain').value=quick;
+  const lg=p.get('logic');if(lg==='OR'||lg==='AND')$('#logic').value=lg;
+  $('#cs').checked=p.get('cs')==='1';
+  $('#word').checked=p.get('word')==='1';
+  $('#accent').checked=p.get('accent')!=='0';
+  const cs=[];
+  for(let n=1;['f','m','k','kb'].some(k=>p.has(k+n));n++){
+    const f=p.get('f'+n),m=p.get('m'+n);
+    cs.push({field:f&&fields.includes(f)?f:ALL,mode:MODES.some(x=>x[0]===m)?m:'contains',q:p.get('k'+n)||'',q2:p.get('kb'+n)||''});
+  }
+  if(cs.length)crits=cs;
+  const so=(p.get('sort')||'').split(':');
+  if(so[0]&&[...$('#sortSel').options].some(o=>o.value===so[0]+'|'+so[1])){
+    sort={f:so[0],dir:+so[1]};$('#sortSel').value=so[0]+'|'+so[1];
+  }
+  const ps=p.get('ps');if(ps&&[...$('#ps').options].some(o=>o.value===ps||o.text===ps))$('#ps').value=ps;
+  view=p.get('v')==='table'?'table':'cards';
+  return Math.max(1,parseInt(p.get('p'))||1);
+}
 
 /* ---------- matching ---------- */
 const WORD_SPLIT=/[\s,;:\-–—()\[\]\/\\.|"'“”]+/;
@@ -737,6 +786,7 @@ function render(){
   const list=sorted();
   const total=list.length,pages=Math.max(1,Math.ceil(total/ps));
   if(page>pages)page=pages;
+  syncUrl();
   $('#count').textContent=total.toLocaleString('id-ID')+' formasi';
   $('#countSub').textContent=total===rows.length?'semua data':'dari '+rows.length.toLocaleString('id-ID');
   $('#applyBtn').textContent='Lihat '+total.toLocaleString('id-ID')+' hasil';
